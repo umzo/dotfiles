@@ -42,8 +42,8 @@ HISTFILE=~/.zsh_history
 setopt EXTENDED_HISTORY
 setopt hist_ignore_all_dups   # 重複を表示しない
 setopt hist_save_no_dups      # 重複保存時は古い方を削除
-setopt inc_append_history     # 他のzshと履歴を共有
-setopt share_history
+setopt inc_append_history     # コマンド実行ごとに即座に履歴ファイルへ追記（シェル終了を待たない）
+unsetopt share_history        # ペイン間のリアルタイム履歴共有を無効化
 
 alias history='fc -lt "%F %T" 1'
 
