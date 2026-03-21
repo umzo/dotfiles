@@ -28,7 +28,7 @@ ensure_tmux
 # ----------------------------------------
 # Stow packages
 # ----------------------------------------
-PACKAGES=(zsh git nvim yazi mise tmux starship iterm2 sheldon bat bin wtf lazygit)
+PACKAGES=(zsh git nvim yazi mise tmux starship iterm2 sheldon bat bin wtf lazygit claude)
 
 stow_packages "${PACKAGES[@]}"
 
