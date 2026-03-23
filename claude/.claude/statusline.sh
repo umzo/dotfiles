@@ -68,7 +68,47 @@ SECS=$(((DURATION_MS % 60000) / 1000))
 
 DARK_BLUE='\033[34m'
 
-# Line 1: Model, Context bar, Cost, Duration
-echo -e "$MODEL_ICON ${DARK_BLUE}${MODEL}${RESET} | 🫧 $BAR ${PCT_COLOR}${PCT}%${RESET} | \$${COST_FMT} | ⏱ ${MINS}m${SECS}s"
-# Line 2: Folder, Repo(branch)
-echo "🏷  $FOLDER | $REPO_ICON $REPO_NAME($BRANCH)"
+# Rate limits (Pro/Max only, may be absent)
+RATE_5H="" RATE_7D="" ICON_5H="" ICON_7D="" COLOR_5H="" COLOR_7D=""
+for window in five_hour seven_day; do
+  USED_PCT=$(echo "$input" | jq -r ".rate_limits.${window}.used_percentage // empty" 2>/dev/null)
+  [[ -z "$USED_PCT" ]] && continue
+  REMAINING=$(printf '%.0f' "$(echo "100 - $USED_PCT" | bc)")
+  # Icon: 🏖️ (70%+) → 🌴 (30-70%) → 🏜️ (<30%)
+  if [[ $REMAINING -ge 70 ]]; then
+    ICON="🏖️"; COLOR='\033[38;2;160;180;200m'
+  elif [[ $REMAINING -ge 30 ]]; then
+    ICON="🌴"; COLOR='\033[33m'
+  else
+    ICON="🏜️"; COLOR='\033[31m'
+  fi
+  if [[ "$window" == "five_hour" ]]; then
+    RATE_5H="$REMAINING"; ICON_5H="$ICON"; COLOR_5H="$COLOR"
+  else
+    RATE_7D="$REMAINING"; ICON_7D="$ICON"; COLOR_7D="$COLOR"
+  fi
+done
+
+# Build rate limit display (merge if same icon)
+# Label color matches default text (no special color), percentage gets the status color
+RATE_INFO=""
+if [[ -n "$RATE_5H" && -n "$RATE_7D" ]]; then
+  if [[ "$ICON_5H" == "$ICON_7D" ]]; then
+    RATE_INFO=" ${ICON_5H} 5h:${COLOR_5H}${RATE_5H}%${RESET} 7d:${COLOR_7D}${RATE_7D}%${RESET}"
+  else
+    RATE_INFO=" ${ICON_5H} 5h:${COLOR_5H}${RATE_5H}%${RESET} ${ICON_7D} 7d:${COLOR_7D}${RATE_7D}%${RESET}"
+  fi
+elif [[ -n "$RATE_5H" ]]; then
+  RATE_INFO=" ${ICON_5H} 5h:${COLOR_5H}${RATE_5H}%${RESET}"
+elif [[ -n "$RATE_7D" ]]; then
+  RATE_INFO=" ${ICON_7D} 7d:${COLOR_7D}${RATE_7D}%${RESET}"
+fi
+
+# Line 1: Model, Context bar, Rate limits
+if [[ -n "$RATE_INFO" ]]; then
+  echo -e "$MODEL_ICON ${DARK_BLUE}${MODEL}${RESET} | 🫧 $BAR ${PCT_COLOR}${PCT}%${RESET} |$RATE_INFO"
+else
+  echo -e "$MODEL_ICON ${DARK_BLUE}${MODEL}${RESET} | 🫧 $BAR ${PCT_COLOR}${PCT}%${RESET}"
+fi
+# Line 2: Folder, Repo(branch), Cost, Duration
+echo -e "🏷  $FOLDER | $REPO_ICON $REPO_NAME($BRANCH) | \$${COST_FMT} | ⏱ ${MINS}m${SECS}s"
