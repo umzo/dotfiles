@@ -69,46 +69,69 @@ SECS=$(((DURATION_MS % 60000) / 1000))
 DARK_BLUE='\033[34m'
 
 # Rate limits (Pro/Max only, may be absent)
-RATE_5H="" RATE_7D="" ICON_5H="" ICON_7D="" COLOR_5H="" COLOR_7D=""
+RATE_5H="" RATE_7D="" ICON_5H="" ICON_7D="" COLOR_5H="" COLOR_7D="" RESET_5H="" RESET_7D=""
 for window in five_hour seven_day; do
   USED_PCT=$(echo "$input" | jq -r ".rate_limits.${window}.used_percentage // empty" 2>/dev/null)
   [[ -z "$USED_PCT" ]] && continue
   REMAINING=$(printf '%.0f' "$(echo "100 - $USED_PCT" | bc)")
-  # Icon: 🏖️ (70%+) → 🌴 (30-70%) → 🏜️ (<30%)
+  RESETS_AT=$(echo "$input" | jq -r ".rate_limits.${window}.resets_at // empty" 2>/dev/null)
+  # Icon: 🏝️ (70%+) → 🌴 (30-70%) → 🏜️ (<30%)
   if [[ $REMAINING -ge 70 ]]; then
-    ICON="🏖️"; COLOR='\033[38;2;160;180;200m'
+    ICON="🏝️"; COLOR='\033[38;2;160;180;200m'
   elif [[ $REMAINING -ge 30 ]]; then
     ICON="🌴"; COLOR='\033[33m'
   else
     ICON="🏜️"; COLOR='\033[31m'
   fi
+  # Reset time (formatted for 🌴/🏜️)
+  RESET_FMT=""
+  if [[ $REMAINING -lt 70 && -n "$RESETS_AT" ]]; then
+    if [[ "$window" == "five_hour" ]]; then
+      RESET_FMT=$(date -r "$RESETS_AT" '+%H:%M' 2>/dev/null)
+    else
+      RESET_FMT=$(date -r "$RESETS_AT" '+%-m/%-d' 2>/dev/null)
+    fi
+  fi
   if [[ "$window" == "five_hour" ]]; then
-    RATE_5H="$REMAINING"; ICON_5H="$ICON"; COLOR_5H="$COLOR"
+    RATE_5H="$REMAINING"; ICON_5H="$ICON"; COLOR_5H="$COLOR"; RESET_5H="$RESET_FMT"
   else
-    RATE_7D="$REMAINING"; ICON_7D="$ICON"; COLOR_7D="$COLOR"
+    RATE_7D="$REMAINING"; ICON_7D="$ICON"; COLOR_7D="$COLOR"; RESET_7D="$RESET_FMT"
   fi
 done
 
+# Format rate entry: "5h:97%" or "5h:23%/⏳13:00"
+format_rate() {
+  local label="$1" color="$2" pct="$3" reset="$4"
+  if [[ -n "$reset" ]]; then
+    echo -n "${label}:${color}${pct}%${RESET}/⏳${reset}"
+  else
+    echo -n "${label}:${color}${pct}%${RESET}"
+  fi
+}
+
 # Build rate limit display (merge if same icon)
-# Label color matches default text (no special color), percentage gets the status color
 RATE_INFO=""
 if [[ -n "$RATE_5H" && -n "$RATE_7D" ]]; then
+  R5=$(format_rate "5h" "$COLOR_5H" "$RATE_5H" "$RESET_5H")
+  R7=$(format_rate "7d" "$COLOR_7D" "$RATE_7D" "$RESET_7D")
   if [[ "$ICON_5H" == "$ICON_7D" ]]; then
-    RATE_INFO=" ${ICON_5H} 5h:${COLOR_5H}${RATE_5H}%${RESET} 7d:${COLOR_7D}${RATE_7D}%${RESET}"
+    RATE_INFO=" ${ICON_5H} ${R5} ${R7}"
   else
-    RATE_INFO=" ${ICON_5H} 5h:${COLOR_5H}${RATE_5H}%${RESET} ${ICON_7D} 7d:${COLOR_7D}${RATE_7D}%${RESET}"
+    RATE_INFO=" ${ICON_5H} ${R5} ${ICON_7D} ${R7}"
   fi
 elif [[ -n "$RATE_5H" ]]; then
-  RATE_INFO=" ${ICON_5H} 5h:${COLOR_5H}${RATE_5H}%${RESET}"
+  R5=$(format_rate "5h" "$COLOR_5H" "$RATE_5H" "$RESET_5H")
+  RATE_INFO=" ${ICON_5H} ${R5}"
 elif [[ -n "$RATE_7D" ]]; then
-  RATE_INFO=" ${ICON_7D} 7d:${COLOR_7D}${RATE_7D}%${RESET}"
+  R7=$(format_rate "7d" "$COLOR_7D" "$RATE_7D" "$RESET_7D")
+  RATE_INFO=" ${ICON_7D} ${R7}"
 fi
 
 # Line 1: Model, Context bar, Rate limits
 if [[ -n "$RATE_INFO" ]]; then
   echo -e "$MODEL_ICON ${DARK_BLUE}${MODEL}${RESET} | 🫧 $BAR ${PCT_COLOR}${PCT}%${RESET} |$RATE_INFO"
 else
-  echo -e "$MODEL_ICON ${DARK_BLUE}${MODEL}${RESET} | 🫧 $BAR ${PCT_COLOR}${PCT}%${RESET}"
+  echo -e "$MODEL_ICON ${DARK_BLUE}${MODEL}${RESET} | 🫧 $BAR ${PCT_COLOR}${PCT}%${RESET} | ${DIM}🏝️ 5h:--% 7d:--%${RESET}"
 fi
 # Line 2: Folder, Repo(branch), Cost, Duration
 echo -e "🏷  $FOLDER | $REPO_ICON $REPO_NAME($BRANCH) | \$${COST_FMT} | ⏱ ${MINS}m${SECS}s"
