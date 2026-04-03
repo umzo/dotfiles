@@ -191,11 +191,19 @@ dev-tmux <session-name> [directory]
 +---------+---------+
 | lazygit |  yazi   |
 +---------+---------+
-|       claude      |
+|    AI agent       |
 +-------------------+
 ```
 
 既存セッションがあればアタッチ。
+
+下段のAIエージェントは `~/.zshrc.local` の `DEV_AI_AGENT` で切り替え可能（デフォルト: `claude`）。
+
+```bash
+# ~/.zshrc.local
+export DEV_AI_AGENT="codex"   # OpenAI Codex
+export DEV_AI_AGENT="claude"  # Claude Code（デフォルト）
+```
 
 ---
 

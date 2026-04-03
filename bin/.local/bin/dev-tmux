@@ -8,6 +8,9 @@ fi
 SESSION="$1"
 DIR="${2:-$(pwd)}"
 
+# .zshrc.local を読み込んで DEV_AI_AGENT 等を取得
+[[ -f "$HOME/.zshrc.local" ]] && source "$HOME/.zshrc.local"
+
 # 既存セッションがあればアタッチ
 if tmux has-session -t $SESSION 2>/dev/null; then
   tmux attach -t $SESSION
@@ -30,9 +33,10 @@ tmux resize-pane -t $SESSION:0.1 -y 60%
 # 各ペインでコマンド実行
 # ペイン0: 左上 → lazygit
 # ペイン1: 右上 → y
-# ペイン2: 下（全幅） → claude
+# ペイン2: 下（全幅） → AIエージェント（DEV_AI_AGENT で切り替え可能、デフォルト: claude）
+AI_AGENT="${DEV_AI_AGENT:-claude}"
 tmux send-keys -t $SESSION:0.0 'lazygit' C-m
 tmux send-keys -t $SESSION:0.1 'y' C-m
-tmux send-keys -t $SESSION:0.2 'claude' C-m
+tmux send-keys -t $SESSION:0.2 "$AI_AGENT" C-m
 
 tmux attach -t $SESSION
