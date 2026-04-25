@@ -74,9 +74,13 @@ dotfiles/
 ├── iterm2/               # iTerm2設定
 │   └── .config/iterm2/
 │       └── com.googlecode.iterm2.plist
-└── bat/                  # bat設定
-    └── .config/bat/
-        └── config
+├── bat/                  # bat設定
+│   └── .config/bat/
+│       └── config
+└── takt/                 # taktグローバル設定（workflows/personas）
+    └── .takt/
+        ├── workflows/
+        └── personas/
 ```
 
 ## Local Settings
@@ -388,6 +392,41 @@ dotfiles=⚙️
 api-server=🚀
 frontend=🎨
 ```
+
+---
+
+### takt
+
+[takt](https://github.com/nrslib/takt) のリポジトリ非依存な共通定義（汎用ワークフロー / ペルソナ）を dotfiles で管理する。
+
+#### 解決順
+
+```
+.takt/workflows/        # リポジトリローカル
+↓
+~/.takt/workflows/      # ← dotfiles で管理（このリポジトリ）
+↓
+builtins                # takt 同梱
+```
+
+#### 管理対象
+
+| パス | 役割 |
+|------|------|
+| `~/.takt/workflows/` | 汎用ワークフロー YAML（research, tech-spike など） |
+| `~/.takt/personas/` | カスタムペルソナ Markdown |
+
+`~/.takt/config.yaml`（provider / model / language）はマシンごとに変えたい個人設定なので dotfiles 管理外。
+
+#### 追加方法
+
+```bash
+# 例: 共通の research ワークフローを追加
+vi ~/dotfiles/takt/.takt/workflows/research.yaml
+git -C ~/dotfiles add takt && git -C ~/dotfiles commit -m "feat(takt): add research workflow"
+```
+
+stow の folding によりディレクトリごとリンクされているので、新しいファイルを置けば即 `~/.takt/workflows/<name>.yaml` から見える。
 
 ---
 

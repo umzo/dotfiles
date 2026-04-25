@@ -28,7 +28,7 @@ ensure_tmux
 # ----------------------------------------
 # Stow packages
 # ----------------------------------------
-PACKAGES=(zsh git nvim yazi mise tmux starship iterm2 sheldon bat bin wtf lazygit claude)
+PACKAGES=(zsh git nvim yazi mise tmux starship iterm2 sheldon bat bin wtf lazygit claude takt)
 
 stow_packages "${PACKAGES[@]}"
 
@@ -82,7 +82,7 @@ if command -v mise &> /dev/null; then
   mise use -g node@24
 
   echo "Installing global npm packages..."
-  mise exec -- npm install -g czg cz-git difit @openai/codex @playwright/cli
+  mise exec -- npm install -g czg cz-git difit @openai/codex @playwright/cli @anthropic-ai/claude-code takt
 
   # Load local env for GITHUB_TOKEN
   [[ -f "$HOME/.zshrc.local" ]] && source "$HOME/.zshrc.local"
