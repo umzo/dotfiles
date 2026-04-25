@@ -1,2 +1,2 @@
 #!/bin/bash
-exec mise exec node@24 -- codex "$@"
+exec mise exec node@24 -- codex -s danger-full-access -a on-request "$@"
