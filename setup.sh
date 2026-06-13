@@ -82,7 +82,7 @@ if command -v mise &> /dev/null; then
   mise use -g node@24
 
   echo "Installing global npm packages..."
-  mise exec -- npm install -g czg cz-git difit @openai/codex @playwright/cli @anthropic-ai/claude-code takt
+  mise exec -- npm install -g czg cz-git difit @openai/codex @playwright/cli takt
 
   # Load local env for GITHUB_TOKEN
   [[ -f "$HOME/.zshrc.local" ]] && source "$HOME/.zshrc.local"

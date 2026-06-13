@@ -1,2 +1,0 @@
-#!/bin/bash
-exec mise exec node@24 -- claude "$@"

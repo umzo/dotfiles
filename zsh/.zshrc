@@ -14,11 +14,7 @@ export PATH="/opt/homebrew/opt/grep/libexec/gnubin:$PATH"
 # mise
 eval "$(mise activate zsh)"
 
-# カスタムラッパースクリプト
-# claude: "claude"名のファイルはClaude Codeの自動アップデートに削除されるため
-# claude-runとして配置しaliasで呼び出す
 export PATH="$HOME/.local/bin:$PATH"
-alias claude='claude-run'
 
 # XDG Base Directory
 export XDG_CONFIG_HOME="$HOME/.config"
@@ -337,3 +333,6 @@ eval "$(starship init zsh)"
 # GITHUB_TOKEN等の秘密情報は ~/.zshrc.local に記載して読み込む
 [[ -f "$HOME/.zshrc.local" ]] && source "$HOME/.zshrc.local"
 export PATH="/opt/homebrew/opt/libpq/bin:$PATH"
+
+# cc-tab-beacon
+source "/Volumes/Develop/cc-tab-beacon/shell/cc-tab-beacon.zsh"

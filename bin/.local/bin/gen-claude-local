@@ -1,0 +1,33 @@
+#!/bin/bash
+# カレントディレクトリの CLAUDE.local.md に「応答末尾の現在地フッタ」設定を生成/追記する。
+# 既に同じ見出しがあればスキップ（冪等）。
+
+TARGET="./CLAUDE.local.md"
+HEADING="## 応答末尾の現在地フッタ"
+
+# 追記する固定ブロック（パラメータ展開を避けるためクォート付きヒアドキュメント）
+read -r -d '' BLOCK <<'EOF'
+## 応答末尾の現在地フッタ
+
+すべての応答の最後に、本文に続けて必ず以下の3行を添える。
+
+- これは何: <目的を1行>
+- 直前にやってたこと: <1行>
+- 次の一手: <具体的アクション。該当ファイルがあれば file:line を必ず含める>
+EOF
+
+# 既存ファイルに見出しがあればスキップ
+if [ -f "$TARGET" ] && grep -qF "$HEADING" "$TARGET"; then
+  echo "[SKIP] $TARGET に現在地フッタ設定は既に存在します"
+  exit 0
+fi
+
+if [ -f "$TARGET" ]; then
+  # 既存ファイルへ空行を挟んで追記
+  printf '\n%s\n' "$BLOCK" >> "$TARGET"
+  echo "[APPEND] $TARGET にフッタ設定を追記しました"
+else
+  # 新規作成
+  printf '%s\n' "$BLOCK" > "$TARGET"
+  echo "[CREATE] $TARGET を作成しました"
+fi

@@ -26,7 +26,7 @@ brew "starship"
 brew "laishulu/homebrew/macism"  # Input method switcher for Neovim
 
 # AI agent
-cask "claude-code"
+cask "claude-code@latest"
 
 # Runtime Version Manager
 brew "mise"
