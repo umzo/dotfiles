@@ -57,6 +57,10 @@ BAR=""
 for ((i=0; i<FILLED; i++)); do BAR+="${BLUE}●${RESET}"; done
 for ((i=0; i<EMPTY; i++)); do BAR+="${DIM}○${RESET}"; done
 
+# Account (from CLAUDE_CONFIG_DIR/.claude.json; not provided via statusline stdin)
+CONFIG_DIR="${CLAUDE_CONFIG_DIR:-$HOME}"
+ACCOUNT=$(jq -r '.oauthAccount.emailAddress // empty' "$CONFIG_DIR/.claude.json" 2>/dev/null)
+
 # Cost
 COST=$(echo "$input" | jq -r '.cost.total_cost_usd // 0')
 COST_FMT=$(printf '%.2f' "$COST")
@@ -133,5 +137,7 @@ if [[ -n "$RATE_INFO" ]]; then
 else
   echo -e "$MODEL_ICON ${DARK_BLUE}${MODEL}${RESET} | 🫧 $BAR ${PCT_COLOR}${PCT}%${RESET} | ${DIM}🏝️ 5h:--% 7d:--%${RESET}"
 fi
-# Line 2: Folder, Repo(branch), Cost, Duration
-echo -e "🏷  $FOLDER | $REPO_ICON $REPO_NAME($BRANCH) | \$${COST_FMT} | ⏱ ${MINS}m${SECS}s"
+# Line 2: Account, Folder, Repo(branch), Cost, Duration
+ACCOUNT_INFO=""
+[[ -n "$ACCOUNT" ]] && ACCOUNT_INFO="👤 $ACCOUNT | "
+echo -e "${ACCOUNT_INFO}🏷  $FOLDER | $REPO_ICON $REPO_NAME($BRANCH) | \$${COST_FMT} | ⏱ ${MINS}m${SECS}s"

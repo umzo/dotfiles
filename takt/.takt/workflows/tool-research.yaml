@@ -1,0 +1,125 @@
+name: tool-research
+description: ツール/ライブラリ調査ワークフロー - 概要/比較/事例/導入/リスク/運用/コストの7観点で整理
+workflow_config:
+  provider_options:
+    codex:
+      network_access: true
+    opencode:
+      network_access: true
+max_steps: 15
+initial_step: plan
+steps:
+  - name: plan
+    persona: research-planner
+    policy: research
+    knowledge:
+      - research
+      - research-comparative
+      - tool-research
+    instruction: tool-research-plan
+    provider_options:
+      claude:
+        allowed_tools:
+          - Read
+          - Glob
+          - Grep
+          - WebSearch
+          - WebFetch
+    rules:
+      - condition: 計画が完了した
+        next: dig
+      - condition: 情報が不足しており計画を立てられない
+        next: ABORT
+
+  - name: dig
+    persona: research-digger
+    policy: research
+    knowledge:
+      - research
+      - research-comparative
+      - tool-research
+    instruction: research-dig
+    edit: true
+    required_permission_mode: edit
+    team_leader:
+      max_parts: 3
+      part_persona: research-digger
+      part_edit: true
+      part_permission_mode: edit
+      part_allowed_tools:
+        - Read
+        - Write
+        - Bash
+        - Glob
+        - Grep
+        - WebSearch
+        - WebFetch
+    provider_options:
+      claude:
+        allowed_tools:
+          - Read
+          - Write
+          - Bash
+          - Glob
+          - Grep
+          - WebSearch
+          - WebFetch
+    rules:
+      - condition: 調査が完了した
+        next: analyze
+      - condition: 調査を実行できない
+        next: ABORT
+
+  - name: analyze
+    persona: research-analyzer
+    policy: research
+    knowledge:
+      - research
+      - research-comparative
+      - tool-research
+    instruction: research-analyze
+    edit: true
+    required_permission_mode: edit
+    provider_options:
+      claude:
+        allowed_tools:
+          - Read
+          - Write
+          - Glob
+          - Grep
+          - WebSearch
+          - WebFetch
+    rules:
+      - condition: 新たな問いがあり追加調査が必要
+        next: dig
+      - condition: 十分に掘り下げた
+        next: supervise
+
+  - name: supervise
+    persona: research-supervisor
+    policy: research
+    knowledge:
+      - research
+      - research-comparative
+      - tool-research
+    instruction: tool-research-supervise
+    edit: true
+    required_permission_mode: edit
+    provider_options:
+      claude:
+        allowed_tools:
+          - Read
+          - Write
+          - Glob
+          - Grep
+          - WebSearch
+          - WebFetch
+    output_contracts:
+      report:
+        - name: tool-research-report.md
+          format: tool-research-report
+    rules:
+      - condition: 調査結果が元の依頼に対して十分である
+        next: COMPLETE
+      - condition: 調査結果が不十分であり、計画からやり直す必要がある
+        next: plan

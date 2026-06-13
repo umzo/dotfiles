@@ -421,10 +421,21 @@ builtins                # takt 同梱
 
 | パス | 役割 |
 |------|------|
-| `~/.takt/workflows/` | 汎用ワークフロー YAML（research, tech-spike など） |
+| `~/.takt/workflows/` | 汎用ワークフロー YAML（tool-research など） |
 | `~/.takt/personas/` | カスタムペルソナ Markdown |
+| `~/.takt/facets/instructions/` | カスタム instruction Markdown |
+| `~/.takt/facets/knowledge/` | カスタム knowledge Markdown |
+| `~/.takt/facets/output-contracts/` | カスタム output contract Markdown |
 
 `~/.takt/config.yaml`（provider / model / language）はマシンごとに変えたい個人設定なので dotfiles 管理外。
+
+#### 同梱ワークフロー
+
+| 名称 | 用途 |
+|------|------|
+| `tool-research` | ツール/ライブラリ調査（概要/比較/事例/導入/リスク/運用の6観点で整理） |
+
+`tool-research` の出力は `{report_dir}/tool-research-report.md`（固定名）と `{report_dir}/tool-research-{tool-slug}-{YYYY-MM-DD}.md`（識別名コピー）の2系統。集約用は識別名側を使う。
 
 #### 追加方法
 
