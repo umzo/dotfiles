@@ -2,6 +2,9 @@
 #   Environment Variables / PATH
 # ============================================================
 
+# 入れ子シェル（tmux等）で .zshrc が再読込されても PATH が重複しないようにする
+typeset -U path PATH
+
 # Homebrew (Apple Silicon: パス固定のためサブプロセスを避けて静的エクスポート)
 export HOMEBREW_PREFIX="/opt/homebrew"
 export HOMEBREW_CELLAR="/opt/homebrew/Cellar"
@@ -14,6 +17,7 @@ export PATH="/opt/homebrew/opt/grep/libexec/gnubin:$PATH"
 # mise
 eval "$(mise activate zsh)"
 
+# カスタムラッパースクリプト
 export PATH="$HOME/.local/bin:$PATH"
 
 # XDG Base Directory
@@ -201,8 +205,76 @@ autoload -Uz add-zsh-hook
 add-zsh-hook precmd precmd_iterm2_cwd
 
 # ============================================================
-#   iTerm2 Functions
+#   Tab Name Functions (Ghostty / iTerm2)
 # ============================================================
+# Ghosttyのタブを優先し、見つからなければiTerm2のタブを対象にする。
+# どちらも起動していないアプリは起動させない（is running で確認）。
+
+# 現在のシェルが表示されている端末のttyを返す（tmux内ならtmuxクライアント側のtty）
+_tab_tty() {
+  if [[ -n $TMUX ]]; then
+    tmux display-message -p '#{client_tty}'
+  else
+    tty
+  fi
+}
+
+# Ghostty: ttyで特定したタブの名前を操作する
+#   引数: <tty> get            → タブ名を出力（tnで設定した名前、未設定なら表示中のタイトル）
+#         <tty> set <name>     → タブ名を設定
+#   該当タブがなければ終了コード1
+_ghostty_tab() {
+  local result
+  result=$(osascript - "$@" <<'EOF'
+on run argv
+  set targetTTY to item 1 of argv
+  set mode to item 2 of argv
+  if application "Ghostty" is not running then return "__NOT_FOUND__"
+  tell application "Ghostty"
+    repeat with w in windows
+      repeat with t in tabs of w
+        repeat with s in terminals of t
+          if tty of s is targetTTY then
+            if mode is "set" then
+              set name override of t to (item 3 of argv)
+              return ""
+            end if
+            if name override of t is not "" then return name override of t
+            return name of t
+          end if
+        end repeat
+      end repeat
+    end repeat
+  end tell
+  return "__NOT_FOUND__"
+end run
+EOF
+  ) || return 1
+  [[ $result == "__NOT_FOUND__" ]] && return 1
+  [[ -n $result ]] && print -r -- "$result"
+  return 0
+}
+
+# iTerm2: 前面ウィンドウの現在タブの名前を操作する（従来の挙動）
+#   引数: get / set <name>
+_iterm2_tab() {
+  osascript - "$@" <<'EOF'
+on run argv
+  if application "iTerm2" is not running then error "iTerm2 is not running"
+  tell application "iTerm2"
+    if item 1 of argv is "set" then
+      tell current tab of current window
+        repeat with s in sessions
+          tell s to set name to (item 2 of argv)
+        end repeat
+      end tell
+      return ""
+    end if
+    return name of current session of current tab of current window
+  end tell
+end run
+EOF
+}
 
 # tn: タブ名を設定（タブ内の全ペインに適用）
 tn() {
@@ -210,16 +282,15 @@ tn() {
     echo "Usage: tn <tab_name>"
     return 1
   fi
-  osascript -e "tell application \"iTerm2\" to tell current tab of current window
-    repeat with s in sessions
-      tell s to set name to \"$1\"
-    end repeat
-  end tell"
+  _ghostty_tab "$(_tab_tty)" set "$1" && return 0
+  _iterm2_tab set "$1" >/dev/null
 }
 
 # tn-s: 現在のタブ名を取得
 tn-s() {
-  osascript -e 'tell application "iTerm2" to tell current session of current tab of current window to get name' | sed 's/ ([^)]*)$//'
+  _ghostty_tab "$(_tab_tty)" get && return 0
+  # iTerm2はセッション名の末尾に " (実行中のコマンド)" が付くため除去する
+  _iterm2_tab get | sed 's/ ([^)]*)$//'
 }
 
 # ============================================================
@@ -336,3 +407,8 @@ export PATH="/opt/homebrew/opt/libpq/bin:$PATH"
 
 # cc-tab-beacon
 source "/Volumes/Develop/cc-tab-beacon/shell/cc-tab-beacon.zsh"
+
+# Added by LM Studio CLI (lms)
+export PATH="$PATH:/Users/umzo/.lmstudio/bin"
+# End of LM Studio CLI section
+

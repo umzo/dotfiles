@@ -82,6 +82,34 @@ ensure_tmux() {
 }
 
 # ----------------------------------------
+# ensure_git_lfs: git-lfs未インストール時にインストール + 初期化
+# 注意: stow後に呼ぶこと（~/.gitconfig がシンボリックリンクになった後）
+# ----------------------------------------
+ensure_git_lfs() {
+  echo "Checking git-lfs..."
+
+  if ! command -v git-lfs &> /dev/null; then
+    if [[ "$OSTYPE" == "darwin"* ]]; then
+      echo "  Installing git-lfs via Homebrew..."
+      brew install git-lfs
+    elif [[ "$OSTYPE" == "linux-gnu"* ]]; then
+      echo "  Installing git-lfs via apt..."
+      sudo apt install -y git-lfs
+    fi
+  else
+    echo "  git-lfs already installed"
+  fi
+
+  # filter設定は git/.gitconfig で管理済み。未設定の場合のみ初期化する
+  # （--skip-repo: カレントリポジトリへのhook設置を行わない）
+  if git config --global --get filter.lfs.process &> /dev/null; then
+    echo "  [SKIP] git-lfs filter already configured in ~/.gitconfig"
+  else
+    git lfs install --skip-repo
+  fi
+}
+
+# ----------------------------------------
 # stow_package: 単一パッケージのstow（コンフリクト検知付き）
 # ----------------------------------------
 stow_package() {

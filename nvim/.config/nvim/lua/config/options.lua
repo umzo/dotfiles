@@ -23,7 +23,6 @@ opt.cursorline = true -- カーソル行をハイライト
 
 -- 折り返し
 opt.wrap = true -- 行を折り返す
-opt.textwidth = 40 -- 40文字で折り返し
 opt.linebreak = true -- 単語の途中で折り返さない
 
 -- クリップボード（システムと共有）

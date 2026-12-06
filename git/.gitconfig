@@ -21,5 +21,12 @@
 
 [diff]
     colorMoved = default
+
+# git-lfs の filter 設定（`git lfs install` が書き込む内容をここで管理）
+[filter "lfs"]
+    clean = git-lfs clean -- %f
+    smudge = git-lfs smudge -- %f
+    process = git-lfs filter-process
+    required = true
 [maintenance]
 	repo = /Volumes/Develop/asuene-career

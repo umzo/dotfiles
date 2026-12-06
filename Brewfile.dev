@@ -1,11 +1,13 @@
 # ============================================================
-#   Brewfile.dev - 開発環境用パッケージ (iterm2 + tmux + lazygit + yazi)
+#   Brewfile.dev - 開発環境用パッケージ (ghostty + iterm2 + tmux + lazygit + yazi)
 # ============================================================
 
 # Terminal
+cask "ghostty"
 cask "iterm2"
 brew "tmux"
 brew "lazygit"
+brew "git-lfs"        # Git Large File Storage
 brew "yazi"
 
 # Supporting CLI tools

@@ -3,7 +3,7 @@ set -e
 
 source "$(cd "$(dirname "$0")" && pwd)/lib/common.sh"
 
-echo "Setting up dev environment (iterm2 + tmux + lazygit + yazi)..."
+echo "Setting up dev environment (ghostty + iterm2 + tmux + lazygit + yazi)..."
 
 # ----------------------------------------
 # Sudo認証（最初に1回だけ）
@@ -28,7 +28,7 @@ fi
 # ----------------------------------------
 # Stow packages
 # ----------------------------------------
-DEV_PACKAGES=(iterm2 tmux lazygit yazi bin bat starship mise)
+DEV_PACKAGES=(ghostty iterm2 tmux lazygit yazi bin bat starship mise)
 
 stow_packages "${DEV_PACKAGES[@]}"
 
@@ -66,6 +66,6 @@ echo ""
 echo "Done!"
 echo ""
 echo "Next steps:"
-echo "  1. Restart your terminal or open iTerm2"
+echo "  1. Restart your terminal or open Ghostty"
 echo "  2. Start a dev session: dev-tmux <session-name> [directory]"
 echo "  3. Use lazygit for git operations, yazi for file navigation"

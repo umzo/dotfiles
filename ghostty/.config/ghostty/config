@@ -1,0 +1,74 @@
+# ============================================================
+#   Ghostty 設定
+#   iTerm2（プロファイル "custom"）の見た目・操作感を引き継いだもの
+#   確認: ghostty +validate-config / 反映: Cmd+Shift+,
+# ============================================================
+
+# ------------------------------------------------------------
+#   フォント
+# ------------------------------------------------------------
+# iTerm2の "HackNF-Regular" = Hack Nerd Font（Mono版ではない。アイコンを本来の幅で表示する）
+font-family = "Hack Nerd Font"
+font-size = 14
+# iTerm2に合わせて線を太く描く（Ghostty既定はiTerm2より細く見える）
+font-thicken = true
+# iTerm2に合わせて行の高さを1px増やす（実測: iTerm2 約17px / Ghostty既定 約16px）
+adjust-cell-height = 1
+
+# ------------------------------------------------------------
+#   配色（iTerm2の custom プロファイルの "(Light)" 配色から移植）
+#   iTerm2は「ライト/ダークで別配色」が有効で、OSがライトモードのため
+#   実際に表示されているのは (Light) 側。(Dark) 側との違いは文字色のみ
+#   (Dark) 側の文字色: #8f93a2
+# ------------------------------------------------------------
+background = #0f111a
+foreground = #c1c5cd
+cursor-color = #ffcc00
+cursor-text = #0f111a
+selection-background = #1f2233
+selection-foreground = #8f93a2
+
+palette = 0=#546e7a
+palette = 1=#ff5370
+palette = 2=#c3e88d
+palette = 3=#ffcb6b
+palette = 4=#82aaff
+palette = 5=#c792ea
+palette = 6=#89ddff
+palette = 7=#ffffff
+palette = 8=#546e7a
+palette = 9=#ff5370
+palette = 10=#c3e88d
+palette = 11=#ffcb6b
+palette = 12=#82aaff
+palette = 13=#c792ea
+palette = 14=#89ddff
+palette = 15=#ffffff
+
+# ------------------------------------------------------------
+#   ウィンドウ
+# ------------------------------------------------------------
+# iTerm2の透過度 約0.1 に相当
+background-opacity = 0.9
+# 新規ウィンドウは画面いっぱいに開く
+maximize = true
+# カーソルは点滅させない
+cursor-style-blink = false
+
+# ------------------------------------------------------------
+#   キーボード / マウス
+# ------------------------------------------------------------
+# 左Optionをメタキー(Esc+)として扱う（右Optionは通常の文字入力用に残す）
+macos-option-as-alt = left
+# 選択した文字列をそのままクリップボードへコピー（iTerm2と同じ挙動）
+copy-on-select = clipboard
+
+# Ctrl+Y: Ghostty全体の表示/非表示を切り替え（iTerm2のApp Hotkey相当）
+# global: を使うため、初回にアクセシビリティ権限の許可が必要
+keybind = global:ctrl+y=toggle_visibility
+
+# ------------------------------------------------------------
+#   シェル連携
+# ------------------------------------------------------------
+# ssh先にTERM=xterm-ghosttyの定義がなくても表示が崩れないようにする
+shell-integration-features = ssh-env,ssh-terminfo
