@@ -27,12 +27,14 @@ brew "laishulu/homebrew/macism"  # Input method switcher for Neovim
 
 # AI agent
 cask "claude-code@latest"
+cask "codex"           # OpenAI coding agent
 
 # Runtime Version Manager
 brew "mise"
 
 # Development
 brew "gh"              # GitHub CLI
+brew "git-lfs"         # Git Large File Storage
 brew "lazygit"         # Git TUI
 brew "mdserve"         # Markdown preview server
 brew "awscli"          # AWS CLI
@@ -64,6 +66,7 @@ cask "zed"
 # cask "slack"
 
 # Terminal
+cask "ghostty"
 cask "iterm2"
 
 # Fonts

@@ -28,7 +28,7 @@ ensure_tmux
 # ----------------------------------------
 # Stow packages
 # ----------------------------------------
-PACKAGES=(zsh git nvim yazi mise tmux starship iterm2 sheldon bat bin wtf lazygit claude takt)
+PACKAGES=(zsh git nvim yazi mise tmux starship ghostty iterm2 sheldon bat bin wtf lazygit claude takt)
 
 stow_packages "${PACKAGES[@]}"
 
@@ -50,6 +50,11 @@ if [ ! -f "$HOME/.gitconfig.local" ]; then
 else
   echo "  [SKIP] ~/.gitconfig.local already exists"
 fi
+
+# ----------------------------------------
+# git-lfs（stow後に実行: ~/.gitconfig のリンク先を参照するため）
+# ----------------------------------------
+ensure_git_lfs
 
 # ----------------------------------------
 # Homebrew (macOS)

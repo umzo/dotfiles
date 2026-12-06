@@ -11,7 +11,7 @@ GNU Stowを使ってシンボリックリンク方式で設定ファイルを管
 ```
 dotfiles/
 ├── setup.sh                    # フルセットアップスクリプト
-├── setup-dev.sh                # 開発環境セットアップ (iterm2+tmux+lazygit+yazi)
+├── setup-dev.sh                # 開発環境セットアップ (ghostty+iterm2+tmux+lazygit+yazi)
 ├── lib/
 │   ├── common.sh               # 共通関数ライブラリ
 │   └── macos.sh                # macOS設定スクリプト
@@ -172,7 +172,7 @@ LazyVimをベースに、以下をカスタマイズ：
 # フルセットアップ
 ./setup.sh
 
-# 開発環境のみセットアップ (iterm2+tmux+lazygit+yazi)
+# 開発環境のみセットアップ (ghostty+iterm2+tmux+lazygit+yazi)
 ./setup-dev.sh
 
 # Homebrewパッケージ更新

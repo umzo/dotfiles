@@ -36,6 +36,38 @@ diskutil apfs addVolume disk3 "Case-sensitive APFS" Develop
 
 ボリュームは `/Volumes/Develop` にマウントされる。
 
+### iTerm2のCtrl+Y（ホットキー）を有効化
+
+iTerm2のホットキー `Ctrl+Y` を使うには、iTerm2に入力監視を許可する必要がある：
+
+1. ** → システム設定 → プライバシーとセキュリティ** を開く
+2. **入力監視** を選ぶ
+3. 一覧に iTerm があればスイッチをオンにする。なければ次の操作をする
+   - 下の **＋** を押し、**アプリケーション → iTerm** を選んで **開く** を押す
+   - Touch ID かパスワードで認証する
+   - 追加された iTerm のスイッチをオンにする
+
+ホットキーが効かなくなったら、パスワード欄などで「安全な入力」を有効にしたままのアプリが原因の可能性がある。次のコマンドでそのアプリのPIDが分かる：
+
+```bash
+ioreg -l -w 0 | grep -o '"kCGSSessionSecureInputPID"=[0-9]*' | sort -u
+```
+
+### GhosttyのCtrl+Y（表示/非表示の切り替え）を有効化
+
+Ghosttyでは `Ctrl+Y` にウィンドウ全体の表示/非表示を割り当てている（`ghostty/.config/ghostty/config` の `keybind = global:ctrl+y=toggle_visibility`）。他のアプリを使っている時にも効かせるため、「デバイスの制御とデータへのアクセス」の許可が必要：
+
+1. Ghosttyを起動する（`global:` のキー設定があると、起動時にGhosttyがこの許可を求める）
+2. ダイアログが出たら「システム設定を開く」を押す
+3. ** → システム設定 → プライバシーとセキュリティ → デバイスの制御とデータへのアクセス** で Ghostty のスイッチをオンにする
+   - 一覧に Ghostty がなければ、下の **＋** を押し、**アプリケーション → Ghostty** を選んで追加し、スイッチをオンにする
+   - Touch ID かパスワードで認証する
+4. Ghosttyを終了して起動し直す
+
+iTerm2と並行で使う間は、両方が `Ctrl+Y` を取り合う。どちらか片方のホットキーを無効にしておく。
+
+設定を変えたら `ghostty +validate-config` で誤りがないか確認し、Ghostty上で `Cmd+Shift+,` を押すと再読み込みされる。
+
 ## Structure
 
 ```
@@ -71,6 +103,9 @@ dotfiles/
 ├── sheldon/              # Zshプラグインマネージャー設定
 │   └── .config/sheldon/
 │       └── plugins.toml
+├── ghostty/              # Ghostty設定
+│   └── .config/ghostty/
+│       └── config
 ├── iterm2/               # iTerm2設定
 │   └── .config/iterm2/
 │       └── com.googlecode.iterm2.plist
@@ -96,13 +131,13 @@ dotfiles/
 |---------|-----------|
 | CLI Tools | git, neovim, ripgrep, fd, fzf, tree-sitter, colordiff, jq, yq, eza, bat, wget, tmux, btop, direnv, starship, macism |
 | Runtime Manager | mise |
-| Development | gh (GitHub CLI), lazygit |
+| Development | gh (GitHub CLI), git-lfs, lazygit |
 | File Manager | yazi, zoxide |
 | Plugin Manager | sheldon |
 | Browsers | google-chrome, microsoft-edge |
 | Utilities | defaultbrowser, raycast |
 | Applications | docker, zed, slack |
-| Terminal | iterm2 |
+| Terminal | ghostty, iterm2 |
 | Fonts | font-hack-nerd-font |
 
 ---
@@ -241,6 +276,60 @@ git commit-graph write --reachable --changed-paths
 # 継続的な自動最適化のスケジュール登録
 git maintenance start
 ```
+
+#### git-lfs
+
+大きなバイナリファイル（画像・動画・アーカイブ・モデルファイル等）を
+Git本体から切り離して管理するための拡張。
+
+セットアップは `./setup.sh` に組み込み済み：
+
+1. Brewfileで `git-lfs` をインストール
+2. `git/.gitconfig` の `[filter "lfs"]` でフィルタ設定を管理
+3. `ensure_git_lfs`（`lib/common.sh`）でフィルタ未設定時のみ `git lfs install --skip-repo` を実行
+
+`~/.gitconfig` がstowのシンボリックリンクの場合、`git lfs install` は
+リポジトリ内のファイルを書き換えてしまう。それを避けるためフィルタ設定は
+最初から `git/.gitconfig` にコミットしてあり、`ensure_git_lfs` は
+設定済みを検知して初期化をスキップする。
+
+> 既存の `~/.gitconfig` があってstowがスキップされたマシンでは、
+> `git/.gitconfig` は適用されないため `git lfs install` が実行され、
+> 実ファイルの `~/.gitconfig` にフィルタ設定が書き込まれる。
+
+| 設定 | 効果 |
+|------|------|
+| `filter.lfs.process = git-lfs filter-process` | clean/smudgeを一括処理して高速化 |
+| `filter.lfs.required = true` | git-lfs未インストール時にチェックアウトを中断（ポインタファイルの混入防止） |
+
+**各リポジトリでの使い方:**
+
+```bash
+# 拡張子単位で追跡（.gitattributes が作成/更新される）
+git lfs track "*.psd"
+git lfs track "*.mp4"
+
+# .gitattributes は必ずコミットする
+git add .gitattributes
+git commit -m "chore: track large files with git-lfs"
+
+# 追跡対象の確認
+git lfs track          # パターン一覧
+git lfs ls-files       # LFS管理下のファイル一覧
+git lfs status
+```
+
+**既存リポジトリをcloneする場合:**
+
+```bash
+# LFSオブジェクトを含めて取得（filter設定済みなら自動）
+git clone <url>
+
+# ポインタファイルのままになっている場合
+git lfs pull
+```
+
+> このdotfilesリポジトリ自体はLFS追跡対象を持たない（最大ファイルがiTerm2のplistで76KB程度のため）。
 
 ---
 
