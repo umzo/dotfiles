@@ -503,7 +503,3 @@ source "/Volumes/Develop/cc-tab-beacon/shell/cc-tab-beacon.zsh"
 # Added by LM Studio CLI (lms)
 export PATH="$PATH:/Users/umzo/.lmstudio/bin"
 # End of LM Studio CLI section
-
-# google-cloud-sdk
-source "$(brew --prefix)/share/google-cloud-sdk/path.zsh.inc"
-source "$(brew --prefix)/share/google-cloud-sdk/completion.zsh.inc"
