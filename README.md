@@ -91,7 +91,8 @@ dotfiles/
 │   └── .tmux.conf
 ├── lazygit/              # lazygit設定
 │   └── .config/lazygit/
-│       └── config.yml
+│       ├── config.yml
+│       └── herdr.yml     # herdr の中だけ重ねて読む設定
 ├── yazi/                 # Yaziファイルマネージャー設定
 │   └── .config/yazi/
 │       └── keymap.toml
@@ -112,10 +113,13 @@ dotfiles/
 ├── bat/                  # bat設定
 │   └── .config/bat/
 │       └── config
-└── takt/                 # taktグローバル設定（workflows/personas）
-    └── .takt/
-        ├── workflows/
-        └── personas/
+├── takt/                 # taktグローバル設定（workflows/personas）
+│   └── .takt/
+│       ├── workflows/
+│       └── personas/
+└── herdr/                # herdr（AIエージェント向けターミナルマネージャ）設定
+    └── .config/herdr/
+        └── config.toml
 ```
 
 ## Local Settings
@@ -353,6 +357,16 @@ git lfs pull
 |------|------------|------|
 | `b` | files | Markdownプレビュー（mdpreview） |
 
+#### herdr の中での編集
+
+herdr の pane では、`e` で開くファイルを右に分割した pane の nvim で開く。nvim を終了すると、その pane も閉じる。
+
+lazygit の中で nvim を開くと、nvim から戻ったあと herdr の pane が空白になるため（[herdr#5123](https://github.com/herdrdev/herdr/issues/5123)）。lazygit が画面を止めずに、`bin/.local/bin/herdr-nvim-pane` で別の pane に nvim を開く。
+
+zshrc が `TERM_PROGRAM=herdr` のときだけ `LG_CONFIG_FILE` に `herdr.yml` を追加し、`config.yml` に重ねて読ませる。herdr の外では、今までどおり lazygit の中で nvim を開く。
+
+コミットメッセージの編集など、lazygit が編集の終わりを待つ操作は対象外で、今までどおり空白になる。
+
 ---
 
 ### Neovim (LazyVim)
@@ -535,6 +549,43 @@ git -C ~/dotfiles add takt && git -C ~/dotfiles commit -m "feat(takt): add resea
 ```
 
 stow の folding によりディレクトリごとリンクされているので、新しいファイルを置けば即 `~/.takt/workflows/<name>.yaml` から見える。
+
+---
+
+### herdr
+
+[herdr](https://herdr.dev) は AI コーディングエージェント向けのターミナルワークスペースマネージャ（tmux 風の多重化 + エージェント状態表示）。キーバインドやテーマの設定を dotfiles で管理する。
+
+```
+~/.config/herdr/
+├── config.toml     # ← dotfiles で管理（このリポジトリ）
+├── herdr*.log      # ログ（管理外 / .gitignore）
+└── herdr.sock      # ソケット（管理外 / .gitignore）
+```
+
+`~/.config/herdr/` にはログやソケットも同居するため、stow はディレクトリごとではなく `config.toml` のみをファイル単位でリンクする。ログ・ソケット類は `.gitignore` で除外している。
+
+デフォルト設定の全出力は `herdr --default-config`。設定変更後は稼働中サーバーに `herdr server reload-config` で即反映できる（例: prefix を `ctrl+q` に変更）。
+
+```bash
+vi ~/dotfiles/herdr/.config/herdr/config.toml
+herdr server reload-config
+```
+
+#### プラグイン
+
+プラグインは stow せず、`herdr-plugins/` に置いて `herdr plugin link` で登録する。setup.sh が登録する。
+
+| プラグイン | 内容 |
+|---|---|
+| `herdr-plugins/open-file-link` | ペイン内のファイルパスを Ctrl-click すると、macOS の既定アプリ（`open`）で開く |
+
+`open-file-link` は `file://` リンクと、`/` か `~/` で始まるパスを対象にする。末尾の `:行:列` は外して開く。クリックの記録は `~/.local/state/herdr/plugins/local.open-file-link/open-file-link.log` に残る。
+
+```bash
+herdr plugin list       # 登録状況
+herdr plugin log list   # 実行ログ
+```
 
 ---
 

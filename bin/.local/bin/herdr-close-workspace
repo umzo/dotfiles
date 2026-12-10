@@ -1,0 +1,47 @@
+#!/bin/bash
+# herdr-close-workspace: herdr の今の workspace を閉じる。
+#   worktree の workspace なら、確認したうえで git worktree とブランチも削除してから閉じる。
+#   herdr の config.toml で prefix+shift+d に割り当てて使う（type = "pane" で実行される）。
+set -u
+
+ws=${HERDR_ACTIVE_WORKSPACE_ID:-${HERDR_WORKSPACE_ID:-}}
+if [[ -z $ws ]]; then
+  echo "workspace を特定できません（herdr のキーから実行してください）"
+  read -rsn1 -p "何かキーを押すと閉じます"
+  exit 1
+fi
+
+info=$(herdr workspace list | jq -c --arg id "$ws" '.result.workspaces[] | select(.workspace_id == $id)')
+label=$(jq -r '.label' <<<"$info")
+linked=$(jq -r '.worktree.is_linked_worktree // false' <<<"$info")
+
+# worktree でない workspace は、閉じるだけ
+if [[ $linked != true ]]; then
+  read -rn1 -p "workspace「${label}」を閉じますか？ [y/N] " ans; echo
+  [[ $ans == [yY] ]] && herdr workspace close "$ws" >/dev/null
+  exit 0
+fi
+
+wt=$(jq -r '.worktree.checkout_path' <<<"$info")
+repo=$(jq -r '.worktree.repo_root' <<<"$info")
+branch=$(git -C "$wt" branch --show-current)
+
+echo "次の3つを削除します"
+echo "  workspace : $label"
+echo "  worktree  : $wt"
+echo "  ブランチ  : ${branch:-（なし: detached HEAD）}"
+read -rn1 -p "削除しますか？ [y/N] " ans; echo
+[[ $ans == [yY] ]] || exit 0
+
+if ! git -C "$repo" worktree remove "$wt"; then
+  echo "worktree を削除できませんでした。未コミットの変更を確かめてください"
+  read -rsn1 -p "何かキーを押すと閉じます"
+  exit 1
+fi
+
+if [[ -n $branch ]] && ! git -C "$repo" branch -d "$branch"; then
+  read -rn1 -p "マージされていないブランチです。強制削除しますか？ [y/N] " ans; echo
+  [[ $ans == [yY] ]] && git -C "$repo" branch -D "$branch"
+fi
+
+herdr workspace close "$ws" >/dev/null

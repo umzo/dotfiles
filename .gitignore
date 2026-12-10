@@ -5,6 +5,9 @@
 # macOS
 .DS_Store
 
+# Claude Code session transcripts (may contain secrets)
+*.jsonl
+
 # iTerm2
 *.itermcolors
 iterm2/.config/iterm2/AppSupport
@@ -13,3 +16,10 @@ iterm2/.config/iterm2/sockets
 # Neovim
 nvim/plugin/
 nvim/lazy-lock.json
+
+# herdr (config.tomlのみ管理。ログ・ソケット・状態ファイルは除外)
+herdr/.config/herdr/*
+!herdr/.config/herdr/config.toml
+
+# tokensave (ローカルのコードインデックス)
+.tokensave/

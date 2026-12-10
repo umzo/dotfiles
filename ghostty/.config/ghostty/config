@@ -9,6 +9,10 @@
 # ------------------------------------------------------------
 # iTerm2の "HackNF-Regular" = Hack Nerd Font（Mono版ではない。アイコンを本来の幅で表示する）
 font-family = "Hack Nerd Font"
+# 日本語はiTerm2と同じヒラギノ角ゴシック W3で表示する
+# 指定しないと、Ghosttyは起動ごとに BIZ UDGothic を選ぶことがある
+# "Hiragino Sans" を指定すると最も細い W1 が選ばれるため、W3/W6 だけを持つ ProN を指定する
+font-family = "Hiragino Kaku Gothic ProN"
 font-size = 14
 # iTerm2に合わせて線を太く描く（Ghostty既定はiTerm2より細く見える）
 font-thicken = true
@@ -52,6 +56,9 @@ palette = 15=#ffffff
 background-opacity = 0.9
 # 新規ウィンドウは画面いっぱいに開く
 maximize = true
+# 新しいタブ・ウィンドウはホームで開く（iTerm2と同じ挙動）
+tab-inherit-working-directory = false
+window-inherit-working-directory = false
 # カーソルは点滅させない
 cursor-style-blink = false
 
@@ -66,6 +73,13 @@ copy-on-select = clipboard
 # Ctrl+Y: Ghostty全体の表示/非表示を切り替え（iTerm2のApp Hotkey相当）
 # global: を使うため、初回にアクセシビリティ権限の許可が必要
 keybind = global:ctrl+y=toggle_visibility
+
+# Cmd+←/→: タブを移る（iTerm2と同じ。Ghostty既定は行頭・行末への移動）
+keybind = super+arrow_left=previous_tab
+keybind = super+arrow_right=next_tab
+# Cmd+Shift+←/→: タブを並べ替える（iTerm2と同じ）
+keybind = super+shift+arrow_left=move_tab:-1
+keybind = super+shift+arrow_right=move_tab:1
 
 # ------------------------------------------------------------
 #   シェル連携
