@@ -1,0 +1,56 @@
+#!/bin/bash
+# herdr-layout: herdr の pane を分割して、ツールを起動する
+#   配置:   左上 lazygit / 右上 y（yazi） / 下半分 claude
+#   使い方: herdr-layout [pane_id]
+#           pane_id を省くと、今の pane を分割する。
+#           herdr のキーから実行したときは、そのとき選んでいた pane を分割する。
+#   herdr の worktree 用プラグインからも呼ばれる。
+set -eu
+
+# プラグインの実行環境で PATH に herdr がいるとは限らないので、Herdr が渡す絶対パスを優先する
+HERDR=${HERDR_BIN_PATH:-herdr}
+
+target=${1:-${HERDR_ACTIVE_PANE_ID:-}}
+if [[ -n $target ]]; then
+  info=$("$HERDR" pane current --pane "$target")
+else
+  info=$("$HERDR" pane current)
+fi
+pane=$(jq -r '.result.pane.pane_id // empty' <<<"$info")
+ws=$(jq -r '.result.pane.workspace_id // empty' <<<"$info")
+cwd=$(jq -r '.result.pane.cwd // empty' <<<"$info")
+if [[ -z $pane || -z $ws ]]; then
+  echo "herdr-layout: 分割する pane が見つかりません" >&2
+  exit 1
+fi
+
+pane_ids() {
+  "$HERDR" pane list --workspace "$ws" | jq -r '.result.panes[].pane_id'
+}
+
+# pane split の応答 JSON の形が CLI ヘルプにもドキュメントにも書かれていないため、
+# 戻り値をパースせず pane list の差分から新しいペインを特定する
+split_new() {
+  local before
+  before=$(pane_ids)
+  "$HERDR" pane split "$pane" --direction "$1" --ratio 0.5 --cwd "$cwd" --no-focus >/dev/null
+  pane_ids | grep -vxF "$before" | head -1
+}
+
+# 先に上下に割ってから上段を左右に割る。逆順だと下段が右半分にしか広がらない
+bottom=$(split_new down)
+[[ -n $bottom ]] || { echo "herdr-layout: 下の pane を作れませんでした" >&2; exit 1; }
+topright=$(split_new right)
+[[ -n $topright ]] || { echo "herdr-layout: 右上の pane を作れませんでした" >&2; exit 1; }
+
+# claude の pane には名前を付けない。
+# サイドバーのエージェント欄に pane 名を出しており、名前は作業ごとに手で付けるため
+"$HERDR" pane rename "$pane" lazygit >/dev/null
+"$HERDR" pane rename "$topright" yazi >/dev/null
+
+# pane run はシェルにコマンドを入力して Enter を押すので、zsh の関数 y も使える
+"$HERDR" pane run "$pane" lazygit
+"$HERDR" pane run "$topright" y
+"$HERDR" pane run "$bottom" claude
+
+echo "laid out panes: lazygit=$pane yazi=$topright claude=$bottom"

@@ -1,0 +1,57 @@
+#!/bin/bash
+# herdr-move-workspace: herdr の今の workspace を、同じ worktree グループの中で1つ上か下へ移動する。
+#   使い方: herdr-move-workspace up|down
+#   herdr の config.toml で prefix+shift+k / prefix+shift+j に割り当てて使う（type = "shell"）。
+#   サイドバーのドラッグでは、worktree グループの中の順番を変えられないため、このコマンドで並び替える。
+set -u
+
+dir=${1:-}
+if [[ $dir != up && $dir != down ]]; then
+  echo "使い方: herdr-move-workspace up|down" >&2
+  exit 1
+fi
+
+ws=${HERDR_ACTIVE_WORKSPACE_ID:-${HERDR_WORKSPACE_ID:-}}
+if [[ -z $ws ]]; then
+  echo "workspace を特定できません（herdr の中で実行してください）" >&2
+  exit 1
+fi
+
+sock=${HERDR_SOCKET_PATH:-$HOME/.config/herdr/herdr.sock}
+list=$(herdr workspace list)
+
+# 今の workspace と同じリポジトリの worktree を、サイドバーの順に並べる
+repo=$(jq -r --arg id "$ws" '.result.workspaces[] | select(.workspace_id == $id) | .worktree.repo_key // empty' <<<"$list")
+linked=$(jq -r --arg id "$ws" '.result.workspaces[] | select(.workspace_id == $id) | .worktree.is_linked_worktree // false' <<<"$list")
+if [[ -z $repo || $linked != true ]]; then
+  herdr notification show "worktree の workspace ではないため移動しません（サイドバーでドラッグしてください）" >/dev/null 2>&1
+  exit 0
+fi
+siblings=()
+while IFS= read -r id; do siblings+=("$id"); done < <(
+  jq -r --arg repo "$repo" '.result.workspaces[] | select(.worktree.repo_key == $repo and .worktree.is_linked_worktree) | .workspace_id' <<<"$list"
+)
+
+# 今の workspace がグループの何番目かを探す
+idx=-1
+for i in "${!siblings[@]}"; do
+  [[ ${siblings[$i]} == "$ws" ]] && idx=$i
+done
+
+# 上へ: 1つ上の worktree の前に、今の workspace を置く
+# 下へ: 1つ下の worktree を、今の workspace の前に置く
+if [[ $dir == up ]]; then
+  ((idx > 0)) || exit 0
+  move=$ws before=${siblings[$((idx - 1))]}
+else
+  ((idx >= 0 && idx < ${#siblings[@]} - 1)) || exit 0
+  move=${siblings[$((idx + 1))]} before=$ws
+fi
+
+req=$(jq -cn --arg m "$move" --arg b "$before" \
+  '{id: "herdr-move-workspace", method: "workspace.move_block", params: {workspace_ids: [$m], before_workspace_id: $b}}')
+res=$(printf '%s\n' "$req" | nc -U -w 2 "$sock")
+if jq -e '.error' <<<"$res" >/dev/null 2>&1; then
+  herdr notification show "並び替えに失敗しました: $(jq -r '.error.message // .error' <<<"$res")" >/dev/null 2>&1
+  exit 1
+fi

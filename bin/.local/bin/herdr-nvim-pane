@@ -1,0 +1,41 @@
+#!/bin/bash
+# herdr-nvim-pane: 今の herdr の pane を右に分割し、新しい pane で nvim を開く
+#   使い方: herdr-nvim-pane [nvim の引数...]
+#   nvim を終了すると、その pane も閉じる。
+#   herdr の中の lazygit が、e でファイルを開くときに使う（lazygit/.config/lazygit/herdr.yml）。
+#   lazygit が nvim のために画面を止めると、戻ったあと herdr の pane が空白になる。
+#   この不具合を避けるため、lazygit の画面を止めずに別の pane で開く。
+#   https://github.com/herdrdev/herdr/issues/5123
+set -eu
+
+# lazygit から呼ばれたとき PATH に herdr がいるとは限らないので、Herdr が渡す絶対パスを優先する
+HERDR=${HERDR_BIN_PATH:-herdr}
+
+pane=${HERDR_PANE_ID:-}
+ws=${HERDR_WORKSPACE_ID:-}
+if [[ -z $pane || -z $ws ]]; then
+  echo "herdr-nvim-pane: herdr の pane の中で実行してください" >&2
+  exit 1
+fi
+
+pane_ids() {
+  "$HERDR" pane list --workspace "$ws" | jq -r '.result.panes[].pane_id'
+}
+
+# pane split の応答 JSON の形が文書にないため、pane list の差分から新しい pane を特定する（herdr-layout と同じ）
+before=$(pane_ids)
+"$HERDR" pane split "$pane" --direction right --ratio 0.5 --cwd "$PWD" --focus >/dev/null
+new=$(pane_ids | grep -vxF "$before" | head -1)
+if [[ -z $new ]]; then
+  echo "herdr-nvim-pane: nvim の pane を作れませんでした" >&2
+  exit 1
+fi
+"$HERDR" pane rename "$new" nvim >/dev/null
+
+# pane run はシェルに文字を入力して Enter を押す。引数はシェル用にクォートして渡す。
+# exec で起動するので、nvim を終了するとシェルも終わり、pane が閉じる
+cmd="exec nvim"
+for arg in "$@"; do
+  cmd+=" $(printf '%q' "$arg")"
+done
+"$HERDR" pane run "$new" "$cmd"

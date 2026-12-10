@@ -1,0 +1,12 @@
+# herdr の pane で lazygit を動かすときだけ、config.yml に重ねて読む設定。
+# zshrc が、TERM_PROGRAM=herdr のときに LG_CONFIG_FILE へ追加する。
+#
+# lazygit が nvim のために画面を止めると、戻ったあと herdr の pane が空白になる。
+# https://github.com/herdrdev/herdr/issues/5123
+# このため、ファイルは右に分割した pane の nvim で開き、lazygit の画面は止めない。
+# {{filename}} と {{dir}} は lazygit がクォートして渡す。
+os:
+  edit: "herdr-nvim-pane -- {{filename}}"
+  editAtLine: "herdr-nvim-pane +{{line}} -- {{filename}}"
+  openDirInEditor: "herdr-nvim-pane -- {{dir}}"
+  editInTerminal: false
