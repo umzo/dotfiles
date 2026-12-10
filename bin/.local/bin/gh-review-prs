@@ -1,6 +1,8 @@
 #!/bin/bash
 # Display PRs awaiting my review, sorted by oldest first
-# Filter: asuene org only, created within last 3 months
+# Filter: created within last 3 months
+#         GH_REVIEW_PRS_OWNER が設定されていれば、その org / user のリポジトリだけに絞る
+#         （~/.zshrc.local に書く）
 # Cache: 30 minutes
 
 CACHE_FILE="${XDG_CACHE_HOME:-$HOME/.cache}/gh-review-prs.txt"
@@ -19,7 +21,10 @@ fi
 three_months_ago=$(date -v-3m +%Y-%m-%d)
 
 # Search PRs
-prs=$(gh search prs --review-requested=@me --state=open --owner=asuene \
+owner_args=()
+[ -n "${GH_REVIEW_PRS_OWNER:-}" ] && owner_args=(--owner="$GH_REVIEW_PRS_OWNER")
+
+prs=$(gh search prs --review-requested=@me --state=open "${owner_args[@]}" \
   --created=">=$three_months_ago" --sort=created --order=asc \
   --json repository,number,title,createdAt 2>&1)
 

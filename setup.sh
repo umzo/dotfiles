@@ -51,6 +51,14 @@ else
   echo "  [SKIP] ~/.gitconfig.local already exists"
 fi
 
+if [ ! -f "$HOME/.config/wtf/config.yml" ]; then
+  mkdir -p "$HOME/.config/wtf"
+  cp "$DOTFILES_DIR/wtf/.config/wtf/config.yml.example" "$HOME/.config/wtf/config.yml"
+  echo "  Created ~/.config/wtf/config.yml - Please edit repositories"
+else
+  echo "  [SKIP] ~/.config/wtf/config.yml already exists"
+fi
+
 # ----------------------------------------
 # git-lfs（stow後に実行: ~/.gitconfig のリンク先を参照するため）
 # ----------------------------------------

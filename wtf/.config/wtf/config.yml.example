@@ -23,7 +23,7 @@ wtf:
       refreshInterval: 5m
       username: "umzo"
       repositories:
-        - "asuene/asuene-career"
+        - "your-org/your-repo"
       showMyPullRequests: true
       showOpenReviewRequests: false
       showStats: false
