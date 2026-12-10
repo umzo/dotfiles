@@ -23,3 +23,6 @@ herdr/.config/herdr/*
 
 # tokensave (ローカルのコードインデックス)
 .tokensave/
+
+# wtf（リポジトリ名を含むため、実設定は管理外。config.yml.example から作る）
+wtf/.config/wtf/config.yml
