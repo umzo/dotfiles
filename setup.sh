@@ -118,16 +118,6 @@ else
 fi
 
 # ----------------------------------------
-# headroom (AIエージェント向けコンテキスト圧縮CLI)
-# ----------------------------------------
-if command -v uv &> /dev/null; then
-  echo "Installing headroom..."
-  uv tool install --python 3.13 "headroom-ai[all]" || true
-else
-  echo "  [SKIP] uv not found - skipping headroom install"
-fi
-
-# ----------------------------------------
 # Done
 # ----------------------------------------
 echo ""
