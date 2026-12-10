@@ -139,13 +139,6 @@ if command -v bat &> /dev/null; then
   alias catp='bat'  # with pager
 fi
 
-# headroom (AIコンテキスト圧縮)
-if command -v headroom &> /dev/null; then
-  export HEADROOM_UPDATE_CHECK=off              # PyPI更新チェック無効
-  export HEADROOM_EMBEDDER_RUNTIME=pytorch_mps  # Apple GPU offload (Mac)
-  alias hcc='headroom wrap claude'              # Claude Code を headroom 経由で起動
-fi
-
 # aa: テキストをアスキーアートで大きく表示（日本語対応・ターミナル幅自動調整）
 # 依存: python3, pillow (pip install pillow)
 # フォント: macOS ヒラギノ角ゴシック W6

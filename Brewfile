@@ -31,7 +31,6 @@ cask "codex"           # OpenAI coding agent
 
 # Runtime Version Manager
 brew "mise"
-brew "uv"              # Python package/tool installer (headroom等のCLI導入に使用)
 
 # Development
 brew "gh"              # GitHub CLI
