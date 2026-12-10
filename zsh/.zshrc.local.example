@@ -10,3 +10,6 @@ export WTF_GITHUB_TOKEN="$GITHUB_TOKEN"
 
 # dev-tmux で起動するAIエージェント（claude or codex、デフォルト: claude）
 export DEV_AI_AGENT="claude"
+
+# gh-review-prs: レビュー待ち PR を、この org / user のリポジトリだけに絞る（未設定なら全件）
+export GH_REVIEW_PRS_OWNER="your-org"

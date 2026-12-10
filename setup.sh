@@ -28,7 +28,7 @@ ensure_tmux
 # ----------------------------------------
 # Stow packages
 # ----------------------------------------
-PACKAGES=(zsh git nvim yazi mise tmux starship ghostty iterm2 sheldon bat bin wtf lazygit claude takt)
+PACKAGES=(zsh git nvim yazi mise tmux starship ghostty iterm2 sheldon bat bin wtf lazygit claude takt herdr)
 
 stow_packages "${PACKAGES[@]}"
 
@@ -49,6 +49,14 @@ if [ ! -f "$HOME/.gitconfig.local" ]; then
   echo "  Created ~/.gitconfig.local - Please edit with your info"
 else
   echo "  [SKIP] ~/.gitconfig.local already exists"
+fi
+
+if [ ! -f "$HOME/.config/wtf/config.yml" ]; then
+  mkdir -p "$HOME/.config/wtf"
+  cp "$DOTFILES_DIR/wtf/.config/wtf/config.yml.example" "$HOME/.config/wtf/config.yml"
+  echo "  Created ~/.config/wtf/config.yml - Please edit repositories"
+else
+  echo "  [SKIP] ~/.config/wtf/config.yml already exists"
 fi
 
 # ----------------------------------------
@@ -98,6 +106,23 @@ if command -v mise &> /dev/null; then
     echo "Configuring czg..."
     mise exec -- czg --api-key="$GITHUB_TOKEN" --api-endpoint="https://models.inference.ai.azure.com" --api-model="gpt-4o-mini"
   fi
+fi
+
+# ----------------------------------------
+# herdr (エージェント多重化ターミナル)
+# ----------------------------------------
+# Claude Code 用フックを導入し、herdr にセッション識別情報を渡す。
+# ~/.claude/hooks/herdr-agent-state.sh の設置と
+# ~/.claude/settings.json の SessionStart への追記を行う（冪等・既存フックは保持）。
+if command -v herdr &> /dev/null; then
+  echo "Installing herdr Claude Code integration..."
+  herdr integration install claude || true
+
+  # Ctrl-click したファイルパスを既定アプリで開くプラグインを登録する（再登録しても同じ結果になる）
+  echo "Linking herdr plugins..."
+  herdr plugin link "$DOTFILES_DIR/herdr-plugins/open-file-link" > /dev/null || true
+else
+  echo "  [SKIP] herdr not found - skipping Claude Code integration"
 fi
 
 # ----------------------------------------

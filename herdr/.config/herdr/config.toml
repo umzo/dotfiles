@@ -1,0 +1,65 @@
+onboarding = false
+[keys]
+# Prefix key to enter prefix mode (default: "ctrl+b")
+prefix = "ctrl+q"
+
+# 縦分割を prefix+v と prefix+| の両方で受け付ける
+split_vertical = ["prefix+v", "prefix+|"]
+
+# prefix+shift+d は既定の close_workspace ではなく、下の herdr-close-workspace に割り当てる。
+# worktree の workspace なら、git worktree とブランチも削除してから閉じる
+close_workspace = ""
+
+[[keys.command]]
+key = "prefix+shift+d"
+type = "pane"
+command = "herdr-close-workspace"
+
+# 今の worktree の workspace を、グループの中で1つ上 / 1つ下へ移動する。
+# サイドバーのドラッグでは、worktree グループの中の順番を変えられないため
+[[keys.command]]
+key = "prefix+shift+k"
+type = "shell"
+command = "herdr-move-workspace up"
+
+[[keys.command]]
+key = "prefix+shift+j"
+type = "shell"
+command = "herdr-move-workspace down"
+
+# 今の pane を、左上 lazygit / 右上 y / 下半分 claude に分割する
+[[keys.command]]
+key = "prefix+shift+l"
+type = "shell"
+command = "herdr-layout"
+
+[ui]
+agent_panel_sort = "priority"
+# サイドバーの幅（列数）。既定 26 の約1.5倍。
+# 上限の既定は 36 のため、ドラッグでさらに広げられるよう 64 に上げる
+sidebar_width = 40
+sidebar_max_width = 64
+
+# herdr には折り返しの設定がなく、長い文字は行末で「…」に省略される。
+# ワークスペース名を長く表示するため、ワークスペース名の行に他の文字を置かない。
+# 既定は agent が2行（状態・ワークスペース・タブ / agent 名）、ワークスペースが2行（名前 / ブランチ）
+# agent の2行目には pane 名を出す。pane 名は prefix+shift+p で付ける。名前がない pane では状態だけが出る
+[ui.sidebar.agents]
+rows = [["state_icon", "workspace"], ["pane", "state_text"]]
+
+[ui.sidebar.spaces]
+rows = [["state_icon", "workspace"], ["git_status"]]
+
+# ポップアップ通知を herdr のアプリ内トーストで出す（既定は off で、herdr notification show も表示されない）。
+# zshrc の hw が、既存の worktree を開いたことをこの通知で知らせる
+[ui.toast]
+delivery = "herdr"
+
+[ui.toast.herdr]
+position = "top-left"
+
+# worktree はリポジトリ本体と同じボリュームに置く。
+# pnpm のストアが /Volumes/Develop/.pnpm-store にあり、ホーム側は別ファイルシステムのため、
+# デフォルトの ~/.herdr/worktrees だとハードリンクが張れずコピーになる。
+[worktrees]
+directory = "/Volumes/Develop/worktrees"

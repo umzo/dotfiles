@@ -294,11 +294,103 @@ tn-s() {
 }
 
 # ============================================================
+#   herdr Workspace Functions
+# ============================================================
+
+# herdr のペインでは、Claude Code などが OSC 8 のリンクを出力するようにする。
+# TERM_PROGRAM=herdr は OSC 8 に対応していると判断されず、リンクが「名前 (URL)」の文字になるため。
+# OSC 8 の file:// リンクは、herdr-plugins/open-file-link が Ctrl-click で開く
+[[ "$TERM_PROGRAM" == "herdr" ]] && export FORCE_HYPERLINK=1
+
+# herdr のペインでは、lazygit の e でファイルを右の pane の nvim で開く（lazygit/.config/lazygit/herdr.yml）。
+# lazygit の中で nvim を開くと、戻ったあと pane が空白になるため
+[[ "$TERM_PROGRAM" == "herdr" ]] && export LG_CONFIG_FILE="$LG_CONFIG_FILE,$HOME/.config/lazygit/herdr.yml"
+
+# _wt_path <repo> <branch>: branch を checkout している worktree のパスを出す（なければ空）
+_wt_path() {
+  git -C "$1" worktree list --porcelain 2>/dev/null |
+    awk -v b="branch refs/heads/$2" '/^worktree /{p=substr($0,10)} $0==b{print p; exit}'
+}
+
+# hw: wtp で worktree を作って初期化し、herdr の workspace で開く
+#   使い方: hw <branch>（git リポジトリの中で、herdr のサーバーが動いているときに実行する）
+#   初期化（ファイルのコピー・依存のインストール）は、リポジトリの .wtp.yml の post_create が行う
+#   pane の分割とツールの起動は、herdr のプラグイン（worktree.opened）が行う
+#   worktree がすでにあれば作らずに開き、herdr の通知で知らせる
+#   既存の worktree は、ブランチ名と worktree 名（ディレクトリ名）のどちらでも見つける
+hw() {
+  if [[ -z "$1" ]]; then
+    echo "Usage: hw <branch>"
+    return 1
+  fi
+  local branch=$1 repo wt existed=
+  repo=$(git rev-parse --show-toplevel 2>/dev/null) || {
+    echo "hw: git リポジトリの中で実行してください"
+    return 1
+  }
+
+  # wtp cd はブランチ名と worktree 名の両方で探す（wtp の hook は cd するため command で呼ぶ）
+  wt=$(cd "$repo" && command wtp cd "$branch" 2>/dev/null)
+  if [[ -n $wt ]]; then
+    existed=1
+  else
+    # ローカルか origin にあるブランチはそのまま使い、なければ新しく作る
+    if git -C "$repo" show-ref --quiet "refs/heads/$branch" ||
+       git -C "$repo" show-ref --quiet "refs/remotes/origin/$branch"; then
+      (cd "$repo" && wtp add "$branch") || return 1
+    else
+      (cd "$repo" && wtp add -b "$branch") || return 1
+    fi
+    wt=$(_wt_path "$repo" "$branch")
+    [[ -z $wt ]] && { echo "hw: $branch の worktree が見つかりません"; return 1; }
+  fi
+
+  herdr worktree open --cwd "$repo" --path "$wt" --focus >/dev/null || return 1
+
+  # --focus で画面が切り替わり、この pane の出力は見えないため、herdr の通知でも知らせる
+  if [[ -n $existed ]]; then
+    echo "hw: 既存の worktree を開きました: $wt"
+    # worktree 名で見つけた場合は、指定と違うブランチのことがあるため、実際のブランチを出す
+    # herdr は通知を1件ずつ出し、表示中は busy で断るため、最大3秒送り直す
+    local body="$(git -C "$wt" branch --show-current 2>/dev/null) ($wt)" i
+    for i in {1..6}; do
+      herdr notification show "既存の worktree を開きました" --body "$body" |
+        jq -e '.result.reason == "busy"' >/dev/null || break
+      sleep 0.5
+    done
+  fi
+}
+
+# hwd: hw で作った workspace・worktree・ブランチをまとめて削除する
+#   使い方: hwd <branch>（同じリポジトリの、削除する worktree の外で実行する）
+#   未コミットの変更がある worktree と、マージされていないブランチは削除せずに止まる
+hwd() {
+  if [[ -z "$1" ]]; then
+    echo "Usage: hwd <branch>"
+    return 1
+  fi
+  local branch=$1 wt ws id
+  wt=$(_wt_path . "$branch")
+  [[ -z $wt ]] && { echo "hwd: $branch の worktree が見つかりません"; return 1; }
+  [[ $PWD/ == $wt/* ]] && { echo "hwd: 削除する worktree の外で実行してください"; return 1; }
+
+  # workspace が開いていれば閉じる
+  ws=$(herdr workspace list 2>/dev/null |
+    jq -r --arg p "$wt" '.result.workspaces[] | select(.worktree.checkout_path == $p) | .workspace_id')
+  for id in ${(f)ws}; do
+    herdr workspace close "$id" >/dev/null || return 1
+  done
+
+  git worktree remove "$wt" || return 1
+  git branch -d "$branch"
+}
+
+# ============================================================
 #   Safety Functions
 # ============================================================
 
 # terraform: 危険なコマンドを無効化
-terraform() {
+_terraform() {
   case $1 in
     apply|destroy|import|state)
       echo "⚠️  terraform $1 is disabled for safety. Please use Terraform Cloud."
@@ -411,4 +503,3 @@ source "/Volumes/Develop/cc-tab-beacon/shell/cc-tab-beacon.zsh"
 # Added by LM Studio CLI (lms)
 export PATH="$PATH:/Users/umzo/.lmstudio/bin"
 # End of LM Studio CLI section
-
