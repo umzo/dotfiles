@@ -113,6 +113,11 @@ dotfiles/
 ├── bat/                  # bat設定
 │   └── .config/bat/
 │       └── config
+├── claude/               # Claude Code設定
+│   └── .claude/
+│       ├── CLAUDE.md                 # 公開するグローバル指示
+│       ├── CLAUDE.local.md.example   # 非公開の指示のテンプレート
+│       └── statusline.sh
 ├── takt/                 # taktグローバル設定（workflows/personas）
 │   └── .takt/
 │       ├── workflows/
@@ -128,6 +133,7 @@ dotfiles/
 
 - `~/.zshrc.local` - トークン等の秘密情報
 - `~/.gitconfig.local` - ユーザー名・メールアドレス
+- `~/.claude/CLAUDE.local.md` - 公開したくない Claude Code のグローバル指示
 
 ## Homebrew Packages
 
@@ -474,6 +480,25 @@ catの代替。シンタックスハイライト付きでファイルを表示�
 ---
 
 ### Claude Code
+
+#### グローバル指示（CLAUDE.md）
+
+全プロジェクトで読み込まれる指示を、公開と非公開の2つのファイルに分ける。
+
+| ファイル | 管理 | 内容 |
+|------|------|------|
+| `~/.claude/CLAUDE.md` | dotfiles（GitHub で公開） | 公開してよい指示 |
+| `~/.claude/CLAUDE.local.md` | 各マシン（git 管理外） | 公開したくない指示 |
+
+`CLAUDE.md` の末尾の `@~/.claude/CLAUDE.local.md` の行で、非公開の指示を読み込む。`CLAUDE.local.md` は、ない場合だけ `setup.sh` がテンプレートから作る。
+
+既存の `~/.claude/CLAUDE.md` があると、stow が衝突して `claude` パッケージ全体を SKIP する。その場合は次のように移行する。
+
+```bash
+mv ~/.claude/CLAUDE.md ~/.claude/CLAUDE.md.bak
+cd ~/dotfiles && stow claude
+# CLAUDE.md.bak の非公開の指示を ~/.claude/CLAUDE.local.md へ移す
+```
 
 #### StatusLine
 

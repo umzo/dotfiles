@@ -2,6 +2,9 @@
 *.local
 !**/.local/
 
+# Claude Code の非公開指示（CLAUDE.local.md.example から作る）
+CLAUDE.local.md
+
 # macOS
 .DS_Store
 

@@ -51,6 +51,14 @@ else
   echo "  [SKIP] ~/.gitconfig.local already exists"
 fi
 
+if [ ! -f "$HOME/.claude/CLAUDE.local.md" ]; then
+  mkdir -p "$HOME/.claude"
+  cp "$DOTFILES_DIR/claude/.claude/CLAUDE.local.md.example" "$HOME/.claude/CLAUDE.local.md"
+  echo "  Created ~/.claude/CLAUDE.local.md - Put private Claude instructions here"
+else
+  echo "  [SKIP] ~/.claude/CLAUDE.local.md already exists"
+fi
+
 if [ ! -f "$HOME/.config/wtf/config.yml" ]; then
   mkdir -p "$HOME/.config/wtf"
   cp "$DOTFILES_DIR/wtf/.config/wtf/config.yml.example" "$HOME/.config/wtf/config.yml"
@@ -136,3 +144,4 @@ echo "  1. Edit ~/.zshrc.local with your tokens"
 echo "  2. Edit ~/.gitconfig.local with your name/email"
 echo "  3. Restart your terminal or run: source ~/.zshrc"
 echo "  4. Open nvim to install plugins automatically"
+echo "  5. If claude was skipped: move ~/.claude/CLAUDE.md aside and run: stow claude"
